@@ -1,0 +1,24 @@
+[Unit]
+Description=CardCatalog — Classic Library Card Catalog Web App
+After=network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cardcatalog
+Group=cardcatalog
+WorkingDirectory=/opt/cardcatalog
+EnvironmentFile=/etc/cardcatalog/cardcatalog.env
+ExecStart=/opt/cardcatalog/.venv/bin/python -m cardcatalog serve --scan-on-start
+Restart=on-failure
+RestartSec=5
+
+# Hardening — library mount remains strictly read-only
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cardcatalog
+
+[Install]
+WantedBy=multi-user.target
