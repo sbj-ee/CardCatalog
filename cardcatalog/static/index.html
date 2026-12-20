@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardCatalog — Classic Library Card Catalog &amp; Rolodex</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Oak Cabinet Top Bar -->
+    <header class="cabinet-header">
+      <div class="header-left">
+        <button id="drawerToggleBtn" class="icon-btn mobile-only" type="button" aria-label="Toggle Drawers">
+          ☰
+        </button>
+        <div class="brass-plaque">
+          <span class="plaque-screw left"></span>
+          <div class="plaque-text">
+            <h1>CARD CATALOG</h1>
+            <span class="plaque-sub">CLASSIC LIBRARY ROLODEX</span>
+          </div>
+          <span class="plaque-screw right"></span>
+        </div>
+      </div>
+
+      <div class="header-search">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search title, author, notes, tags, ISBN…  ( / )"
+            autocomplete="off"
+          />
+          <button id="clearSearchBtn" class="clear-search-btn hidden" type="button" aria-label="Clear search">✕</button>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button id="viewRolodexBtn" class="toggle-btn active" type="button">Rolodex</button>
+          <button id="viewGridBtn" class="toggle-btn" type="button">Drawer Grid</button>
+        </div>
+        <button id="rescanBtn" class="brass-btn" type="button" title="Rescan library folder (preserves all edits &amp; notes)">
+          ↻ Rescan
+        </button>
+      </div>
+    </header>
+
+    <div class="cabinet-body">
+      <!-- Wooden Oak Drawer Cabinet Sidebar -->
+      <aside id="drawerSidebar" class="oak-cabinet" aria-label="Catalog Drawers">
+        <div class="cabinet-crown">
+          <span class="crown-title">SUBJECT DRAWERS</span>
+          <span id="catalogSummary" class="crown-meta">Loading…</span>
+        </div>
+        <div id="drawerList" class="drawer-list"></div>
+        <div class="cabinet-footer">
+          <span class="shortcut-hint">Keys: <b>←/→</b> spin · <b>/</b> search · <b>N</b> notes</span>
+        </div>
+      </aside>
+      <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+      <!-- Main Reading Desk / Card Stage -->
+      <main class="desk-main">
+        <!-- Index Mode Tabs & Status Filter -->
+        <section class="index-bar">
+          <div class="mode-tabs" role="tablist" aria-label="Index By">
+            <button class="mode-tab active" data-index="title" type="button" role="tab" aria-selected="true">Title</button>
+            <button class="mode-tab" data-index="author" type="button" role="tab" aria-selected="false">Author</button>
+            <button class="mode-tab" data-index="subject" type="button" role="tab" aria-selected="false">Subject</button>
+          </div>
+
+          <div class="status-pills" role="group" aria-label="Filter by reading status">
+            <button class="status-pill active" data-status="" type="button">All</button>
+            <button class="status-pill" data-status="Unread" type="button">Unread</button>
+            <button class="status-pill" data-status="Reading" type="button">Reading</button>
+            <button class="status-pill" data-status="Read" type="button">Read</button>
+            <button class="status-pill" data-status="Reference" type="button">Reference</button>
+            <button class="status-pill" data-status="Skipped" type="button">Skipped</button>
+          </div>
+        </section>
+
+        <!-- A-Z Manila Guide-Card Tabs -->
+        <nav id="azRail" class="az-rail" aria-label="Alphabetical Guide Tabs"></nav>
+
+        <!-- Active Filter Ribbon -->
+        <div id="activeFilters" class="active-filters hidden"></div>
+
+        <!-- Rolodex View -->
+        <section id="rolodexView" class="rolodex-stage">
+          <div class="rolodex-controls">
+            <button id="prevCardBtn" class="rolodex-nav-btn" type="button" aria-label="Previous Card">
+              ◀ Prev Card
+            </button>
+            <div class="deck-counter">
+              <span id="deckPosition">Card 0 of 0</span>
+              <span id="deckDrawerLabel" class="deck-drawer-tag">All Drawers</span>
+            </div>
+            <button id="nextCardBtn" class="rolodex-nav-btn" type="button" aria-label="Next Card">
+              Next Card ▶
+            </button>
+          </div>
+
+          <div id="cardStageWrap" class="card-stage-wrap">
+            <!-- Empty state -->
+            <div id="emptyState" class="empty-card hidden">
+              <div class="index-card-surface empty-inner">
+                <p class="empty-title">No catalog cards match the current drawer or filter.</p>
+                <p class="empty-sub">Clear your search, switch A–Z tabs, or click <b>Rescan</b> to index your library.</p>
+                <button id="resetFiltersBtn" class="brass-btn" type="button">Show All Cards</button>
+              </div>
+            </div>
+
+            <!-- 3D Flipping 3x5 Index Card -->
+            <div id="cardFlipper" class="card-flipper">
+              <div class="card-stack-back layer-2" aria-hidden="true"></div>
+              <div class="card-stack-back layer-1" aria-hidden="true"></div>
+
+              <div id="card3d" class="card-3d">
+                <!-- FRONT OF 3x5 CARD -->
+                <article class="card-face card-front index-card-surface" aria-label="Catalog Card Front">
+                  <div class="card-top-rule">
+                    <div class="call-number-group">
+                      <span id="frontCallNo" class="call-number">CAT / FILE</span>
+                    </div>
+                    <div class="stamp-group">
+                      <span id="frontPrivacyStamp" class="ink-stamp privacy hidden" title="Filename-only folder: file contents are never read by the scanner">FILENAME-ONLY</span>
+                      <span id="frontEditedStamp" class="ink-stamp edited hidden" title="User edits &amp; notes are preserved across rescans">EDITED</span>
+                      <span id="frontStatusStamp" class="ink-stamp status-unread">UNREAD</span>
+                    </div>
+                  </div>
+
+                  <div class="card-body-lines">
+                    <h2 id="frontTitle" class="card-title">Title</h2>
+                    <div id="frontAuthor" class="card-author"></div>
+
+                    <dl class="card-meta-grid">
+                      <div><dt>Year</dt><dd id="frontYear">—</dd></div>
+                      <div><dt>Edition</dt><dd id="frontEdition">—</dd></div>
+                      <div><dt>ISBN</dt><dd id="frontIsbn">—</dd></div>
+                      <div><dt>Pages</dt><dd id="frontPages">—</dd></div>
+                      <div><dt>Format</dt><dd id="frontFormat">—</dd></div>
+                      <div><dt>Size</dt><dd id="frontSize">—</dd></div>
+                    </dl>
+
+                    <div id="frontTags" class="card-tags"></div>
+
+                    <!-- Prominent First-Class Per-Card Notes on Front -->
+                    <div id="frontNotesBox" class="front-notes-box" role="button" tabindex="0" title="Click to flip card and edit notes">
+                      <div class="front-notes-header">
+                        <span class="notes-label">NOTES</span>
+                        <span class="notes-edit-cue">✎ Click or Flip to edit</span>
+                      </div>
+                      <p id="frontNotesText" class="front-notes-text"></p>
+                    </div>
+                  </div>
+
+                  <div class="card-footer-bar">
+                    <div class="card-file-actions">
+                      <button id="openFileBtn" class="card-action-btn primary" type="button">
+                        📄 Open / View
+                      </button>
+                      <a id="downloadFileLink" class="card-action-btn" href="#" download>
+                        ⬇ Download
+                      </a>
+                    </div>
+                    <div class="rod-hole" aria-hidden="true"></div>
+                    <div class="card-edit-actions">
+                      <button id="flipToNotesBtn" class="card-action-btn notes-btn" type="button">
+                        ↻ Flip for Notes &amp; Edit
+                      </button>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- BACK OF 3x5 CARD (LINED NOTES & CATALOG EDITOR) -->
+                <article class="card-face card-back index-card-surface" aria-label="Catalog Card Back — Notes and Editor">
+                  <div class="card-top-rule">
+                    <div class="call-number-group">
+                      <span class="back-heading">BACK OF CARD — NOTES &amp; CATALOG FIELDS</span>
+                    </div>
+                    <div class="stamp-group">
+                      <span id="saveIndicator" class="save-indicator">Rescan-protected</span>
+                      <button id="flipToFrontBtn" class="mini-flip-btn" type="button">↩ Flip to Front</button>
+                    </div>
+                  </div>
+
+                  <form id="cardEditForm" class="card-edit-form">
+                    <div class="notes-editor-block">
+                      <label for="editNotes" class="field-label">
+                        Card Notes <span class="label-hint">(autosaves · searchable · never overwritten by rescans)</span>
+                      </label>
+                      <textarea
+                        id="editNotes"
+                        name="notes"
+                        rows="5"
+                        class="lined-textarea"
+                        placeholder="Type your reading notes, key equations, page bookmarks, or reminders…"
+                      ></textarea>
+                    </div>
+
+                    <div class="edit-fields-grid">
+                      <label class="field-cell span-2">
+                        <span class="field-label">Title</span>
+                        <input id="editTitle" name="title" type="text" required />
+                      </label>
+                      <label class="field-cell">
+                        <span class="field-label">Author</span>
+                        <input id="editAuthor" name="author" type="text" placeholder="Author name" />
+                      </label>
+                      <label class="field-cell">
+                        <span class="field-label">Status</span>
+                        <select id="editStatus" name="status">
+                          <option value="Unread">Unread</option>
+                          <option value="Reading">Reading</option>
+                          <option value="Read">Read</option>
+                          <option value="Reference">Reference</option>
+                          <option value="Skipped">Skipped</option>
+                        </select>
+                      </label>
+                      <label class="field-cell">
+                        <span class="field-label">Year</span>
+                        <input id="editYear" name="year" type="text" placeholder="2026" />
+                      </label>
+                      <label class="field-cell">
+                        <span class="field-label">Edition</span>
+                        <input id="editEdition" name="edition" type="text" placeholder="3rd ed." />
+                      </label>
+                      <label class="field-cell">
+                        <span class="field-label">ISBN</span>
+                        <input id="editIsbn" name="isbn" type="text" placeholder="978-…" />
+                      </label>
+                      <label class="field-cell">
+                        <span class="field-label">Tags (comma-separated)</span>
+                        <input id="editTags" name="tags" type="text" placeholder="rf, reference, antennas" />
+                      </label>
+                    </div>
+
+                    <div class="card-footer-bar back-footer">
+                      <span class="edit-protection-note">★ Edits &amp; notes persist in SQLite across rescans</span>
+                      <div class="rod-hole" aria-hidden="true"></div>
+                      <div class="back-save-actions">
+                        <button id="saveCardBtn" class="card-action-btn primary" type="submit">✓ Save Card</button>
+                      </div>
+                    </div>
+                  </form>
+                </article>
+              </div>
+            </div>
+
+            <!-- Quick Card Strip Preview (Rolodex Neighbors) -->
+            <div id="rolodexStrip" class="rolodex-strip" aria-label="Nearby cards in drawer"></div>
+          </div>
+        </section>
+
+        <!-- Drawer Grid View -->
+        <section id="gridView" class="grid-view hidden" aria-label="Catalog Card Grid">
+          <div id="cardGrid" class="card-grid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Embedded PDF / File Viewer Modal -->
+  <div id="viewerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="viewerModalTitle">
+    <div class="modal-backdrop" id="viewerBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h3 id="viewerModalTitle">Document Viewer</h3>
+          <span id="viewerModalPath" class="modal-path"></span>
+        </div>
+        <div class="modal-actions">
+          <a id="viewerNewTabLink" class="card-action-btn" href="#" target="_blank" rel="noopener">↗ New Tab</a>
+          <a id="viewerDownloadLink" class="card-action-btn" href="#" download>⬇ Download</a>
+          <button id="closeViewerBtn" class="card-action-btn primary" type="button">✕ Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <iframe id="viewerFrame" title="Document preview"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
